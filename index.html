@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Baz Pinochio 2026</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class', 
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Georgia', 'Cambria', '"Times New Roman"', 'Times', 'serif'],
+                        sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        :root {
+            --theme-primary: #0f172a;
+            --theme-bg: #f8fafc;
+            --theme-accent: #3b82f6;
+        }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+        
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .slide-up { animation: slideUp 0.4s ease-out forwards; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Animation Drapeau */
+        @keyframes wave {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-3px) rotate(1deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .haiti-flag-banner { animation: wave 4s ease-in-out infinite; }
+
+        /* Style élégant pour les cours */
+        .course-content {
+            color: #334155;
+            line-height: 1.8;
+            letter-spacing: 0.3px;
+        }
+        .dark .course-content { color: #cbd5e1; }
+
+        /* 3D Flashcards */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+    </style>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.344.0?deps=react@18.2.0",
+            "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
+            "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js",
+            "firebase/firestore": "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+        }
+    }
+    </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 overflow-hidden text-slate-800 dark:text-slate-100">
+    <div id="root" class="h-full"></div>
+
+    <script type="text/babel" data-type="module">
+import React, { useState, useEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { initializeApp } from 'firebase/app';
+import { 
+  getAuth, onAuthStateChanged, signInAnonymously, signInWithCustomToken 
+} from 'firebase/auth';
+import { 
+  getFirestore, collection, onSnapshot, doc, setDoc, addDoc, deleteDoc, updateDoc
+} from 'firebase/firestore';
+import { 
+  BookOpen, CheckSquare, Layers, Users, Settings, PlusCircle,
+  Stethoscope, Trash2, Award, ChevronRight, ChevronDown, 
+  FolderTree, XCircle, FileText, LogOut, ShieldAlert, CheckCircle2, 
+  ShieldCheck, Ban, ArrowRight, Activity, AlertTriangle, Moon, Sun, 
+  Search, Printer, History, Eye, EyeOff, MessageSquare, HeartPulse, 
+  Trophy, Crown, Star, PauseCircle, Send, PlayCircle, Link as LinkIcon, 
+  Shield, PenTool, Phone, Mail, Zap, Palette, FileJson, GraduationCap,
+  Flame, Flag, Maximize, Minimize, Type, Camera, Target, Menu, Home,
+  Book, MessagesSquare, BarChart3, User, ChevronLeft, ShoppingBag, Sparkles, Gift, X, FolderPlus, FilePlus, CalendarPlus, ImagePlus, Upload, LayoutDashboard, UserX, Notebook, RefreshCw
+} from 'lucide-react';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCCh1Vs9xW4ntMAaYCKEXp4uZbB1PGZlug",
+  authDomain: "baz-pinochio-2.firebaseapp.com",
+  projectId: "baz-pinochio-2",
+  storageBucket: "baz-pinochio-2.firebasestorage.app",
+  messagingSenderId: "1040633984748",
+  appId: "1:1040633984748:web:c2b0fe906b3706a63dd7c9",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'baz-pinochio-v6';
+
+const UNIVERSITIES = ['Université Notre Dame d\'Haïti (UNDH)', 'Université de la Fondation Dr Aristide (UNIFA)', 'Université d\'État d\'Haïti (UEH)', 'Université Quisqueya (UNIQ)', 'Université Lumière'];
+const THEMES = [
+  { id: 'default', name: 'Classique', primary: '#0f172a', bg: '#f8fafc', accent: '#3b82f6' },
+  { id: 'white', name: 'Blanc Pur', primary: '#1e293b', bg: '#ffffff', accent: '#94a3b8' }, 
+  { id: 'medical', name: 'Saphir', primary: '#0369a1', bg: '#f0f9ff', accent: '#0ea5e9' },
+  { id: 'emerald', name: 'Émeraude', primary: '#047857', bg: '#ecfdf5', accent: '#10b981' },
+  { id: 'ruby', name: 'Rubis', primary: '#be123c', bg: '#fff1f2', accent: '#f43f5e' }
+];
+
+const DEFAULT_STRUCTURE = {
+  logoUrl: '', years: ['Pre-Med', 'Première Année', 'Deuxième Année', 'Troisième Année'],
+  subjects: { 'Pre-Med': ['Biologie'], 'Première Année': ['Anatomie'], 'Deuxième Année': ['Sémiologie'], 'Troisième Année': [] },
+  courses: { 'Biologie': ['Cellule'], 'Anatomie': ['Ostéologie'], 'Sémiologie': ['Examen Clinique'] },
+  sections: [
+    { id: 'notes', name: 'Cours', type: 'text' },
+    { id: 'flashcards', name: 'Cartes', type: 'flashcard' },
+    { id: 'qcm', name: 'Quiz', type: 'qcm' }
+  ],
+  launchTimestamp: Date.now(), isMaintenanceMode: false, theme: 'default'
+};
+
+const SHOP_ITEMS = [
+  { id: 'streak_freeze', name: "Gel de Série", desc: "Protège votre série en cas d'oubli.", price: 500, durationDays: 0, icon: Flame, color: 'text-amber-500', bg: 'bg-amber-100' },
+  { id: 'badge_star', name: "Étoile d'Excellence", desc: "7 Jours en Or.", price: 1000, durationDays: 7, icon: Star, color: 'text-yellow-500', bg: 'bg-yellow-100' },
+  { id: 'vip_name', name: "Pseudo VIP", desc: "30 Jours de brillance.", price: 3000, durationDays: 30, icon: Sparkles, color: 'text-fuchsia-500', bg: 'bg-fuchsia-100' }
+];
+
+const getRank = (points) => {
+  if (points >= 10000) return { title: 'Maître', color: 'text-fuchsia-500', bg: 'bg-fuchsia-100', icon: Crown };
+  if (points >= 5000) return { title: 'Légende', color: 'text-rose-500', bg: 'bg-rose-100', icon: Star };
+  if (points >= 2000) return { title: 'Expert', color: 'text-amber-500', bg: 'bg-amber-100', icon: Trophy };
+  if (points >= 500) return { title: 'Avancé', color: 'text-emerald-500', bg: 'bg-emerald-100', icon: Award };
+  if (points >= 100) return { title: 'Initié', color: 'text-sky-500', bg: 'bg-sky-100', icon: BookOpen };
+  return { title: 'Novice', color: 'text-slate-500', bg: 'bg-slate-100', icon: Activity };
+};
+
+const hasActiveItem = (userObj, itemId) => {
+  if (!userObj || !userObj.inventory) return false;
+  const val = userObj.inventory[itemId];
+  if (!val) return false;
+  return typeof val === 'boolean' ? val : val > Date.now(); 
+};
+
+// Fonction pour enlever les accents pour une recherche plus performante
+const normalizeString = (str) => {
+  return str ? str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : "";
+};
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [dbUser, setDbUser] = useState(null);
+  const [isInitializing, setIsInitializing] = useState(true);
+  
+  // Data
+  const [dbUsers, setDbUsers] = useState([]);
+  const [content, setContent] = useState([]); 
+  const [comments, setComments] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [structure, setStructure] = useState(DEFAULT_STRUCTURE);
+  const [allNotes, setAllNotes] = useState([]); 
+  
+  // Auth UI
+  const [isLoginView, setIsLoginView] = useState(true);
+  const [authForm, setAuthForm] = useState({ email: '', password: '', name: '', studyYear: 'Pre-Med', faculty: 'Médecine', university: '', customUniversity: '', rememberMe: true });
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [showManifesto, setShowManifesto] = useState(false);
+  const [tempAuthCreds, setTempAuthCreds] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // App UI & Preferences
+  const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('baz_theme_mode') === 'dark');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentTab, setCurrentTab] = useState('home'); 
+  const [activeTab, setActiveTab] = useState('notes'); 
+  const [viewRole, setViewRole] = useState(null); 
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const [fontSize, setFontSize] = useState(18); 
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  
+  // Navigation Explore
+  const [navState, setNavState] = useState('years'); 
+  const [activeYear, setActiveYear] = useState('');
+  const [activeSubject, setActiveSubject] = useState('');
+  const [activeCourse, setActiveCourse] = useState('');
+  
+  const [expandedYear, setExpandedYear] = useState('');
+  const [expandedSubject, setExpandedSubject] = useState('');
+
+  // Admin & Modals
+  const [adminTab, setAdminTab] = useState('dashboard'); 
+  const [adminYear, setAdminYear] = useState('');
+  const [adminSubject, setAdminSubject] = useState('');
+  const [adminCourse, setAdminCourse] = useState('');
+  const [newYearText, setNewYearText] = useState('');
+  const [newSubj, setNewSubj] = useState({ year: '', name: '' });
+  const [newCrs, setNewCrs] = useState({ subject: '', name: '' });
+  const [editorForm, setEditorForm] = useState({ text: '', question: '', answer: '', options: '', correctOption: '', imageUrl: '' });
+  const [newSectionType, setNewSectionType] = useState('text');
+  const [bulkText, setBulkText] = useState('');
+  const [isBulkMode, setIsBulkMode] = useState(false);
+  
+  const [showShop, setShowShop] = useState(false);
+  const [formData, setFormData] = useState({ answer: '' }); 
+  const [qcmState, setQcmState] = useState({});
+  const [flippedCards, setFlippedCards] = useState({}); // État pour l'animation 3D des flashcards
+
+  const [toasts, setToasts] = useState([]);
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, message: '', onConfirm: null });
+  const [reportDialog, setReportDialog] = useState(null);
+  const [reportMessage, setReportMessage] = useState('');
+  const [personalNote, setPersonalNote] = useState('');
+  const fileInputRef = useRef(null);
+  const contentImageInputRef = useRef(null);
+  const chatEndRef = useRef(null); // Référence pour l'auto-scroll du chat
+
+  const addToast = (message, type = 'success') => {
+    const id = Date.now(); setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
+  };
+  const askConfirm = (message, onConfirm) => setConfirmDialog({ isOpen: true, message, onConfirm });
+
+  // Rôles Définis
+  const actualRole = dbUser?.role || 'member';
+  const isProprietaire = actualRole === 'superadmin';
+  const isBoss = isProprietaire || actualRole === 'co_owner'; 
+  const isEditor = actualRole === 'editor' || isBoss; 
+  const isBanned = dbUser?.status === 'banned';
+
+  const canEditCurrentYear = isBoss || (isEditor && activeYear === dbUser?.studyYear);
+  const canEditAdminCourse = isBoss || (isEditor && adminYear === dbUser?.studyYear); 
+  const displayPoints = isProprietaire ? '∞' : (dbUser?.points || 0);
+
+  // --- EFFETS ---
+  // Gestion Geste Retour Mobile (History API)
+  useEffect(() => {
+     const handlePopState = (e) => {
+        if(currentTab !== 'home') {
+           e.preventDefault();
+           handleGlobalBack();
+        }
+     };
+     window.addEventListener('popstate', handlePopState);
+     return () => window.removeEventListener('popstate', handlePopState);
+  }, [currentTab, navState]);
+
+  // Auto-scroll pour le Chat
+  useEffect(() => {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [comments, activeTab]);
+
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+        else await signInAnonymously(auth);
+      } catch (e) { try { await signInAnonymously(auth); } catch(err) {} }
+    };
+    initAuth();
+    const unsubscribe = onAuthStateChanged(auth, setUser);
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('baz_theme_mode', isDarkMode ? 'dark' : 'light');
+    if (isDarkMode) document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    if (!user) return;
+    const unsubStructure = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'structure'), (docSnap) => {
+      if (docSnap.exists()) {
+          const data = docSnap.data();
+          setStructure({...DEFAULT_STRUCTURE, ...data, years: data.years || DEFAULT_STRUCTURE.years, subjects: data.subjects || DEFAULT_STRUCTURE.subjects, courses: data.courses || DEFAULT_STRUCTURE.courses});
+      } else { setStructure(DEFAULT_STRUCTURE); }
+    });
+    const unsubContent = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'content'), (snap) => {
+      const items = []; snap.forEach(d => items.push({ id: d.id, ...d.data() })); setContent(items);
+    });
+    const unsubComments = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'comments'), (snap) => {
+      const items = []; snap.forEach(d => items.push({ id: d.id, ...d.data() })); setComments(items.sort((a,b)=>(a.createdAt || 0)-(b.createdAt || 0)));
+    });
+    const unsubReports = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'reports'), (snap) => {
+      const items = []; snap.forEach(d => items.push({ id: d.id, ...d.data() })); setReports(items.sort((a,b)=>(b.createdAt || 0)-(a.createdAt || 0)));
+    });
+    const unsubUsers = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (snap) => {
+      const usersList = []; snap.forEach(d => usersList.push({ id: d.id, ...d.data() }));
+      setDbUsers(usersList);
+      setDbUser(curr => {
+        const savedId = localStorage.getItem('baz_auth_id') || sessionStorage.getItem('baz_auth_id');
+        if (!curr && savedId) {
+           const found = usersList.find(u => u.id === savedId);
+           setIsInitializing(false); return found || null;
+        }
+        setIsInitializing(false);
+        return curr ? usersList.find(u => u.id === curr.id) || null : null;
+      });
+    });
+    return () => { unsubContent(); unsubStructure(); unsubUsers(); unsubComments(); unsubReports(); };
+  }, [user]);
+
+  // Chargement des Cahiers Privés pour le Boss
+  useEffect(() => {
+     if (isProprietaire && adminTab === 'notebooks') {
+        const unsub = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'personalNotes'), (snap) => {
+            const notes = []; snap.forEach(d => notes.push({ userId: d.id, ...d.data() }));
+            setAllNotes(notes);
+        });
+        return () => unsub();
+     }
+  }, [isProprietaire, adminTab]);
+
+  // Streak & Points
+  useEffect(() => {
+    if (!dbUser || isBoss || isBanned) return;
+    const now = new Date(); const todayStr = now.toDateString();
+    const lastStreakDate = dbUser.streak?.lastActive ? new Date(dbUser.streak.lastActive).toDateString() : '';
+    
+    if (todayStr !== lastStreakDate) {
+        let newCount = dbUser.streak?.count || 0;
+        const yesterday = new Date(); yesterday.setDate(now.getDate() - 1);
+        
+        if (lastStreakDate === yesterday.toDateString()) { newCount += 1; } 
+        else if (lastStreakDate) {
+            if (hasActiveItem(dbUser, 'streak_freeze')) {
+                newCount += 1; addToast("❄️ Joker utilisé !", "success");
+                updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { 'inventory.streak_freeze': false }).catch(()=>{});
+            } else { newCount = 1; }
+        } else { newCount = 1; }
+        updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { streak: { count: newCount, lastActive: now.getTime() }, lastSeen: now.getTime() }).catch(()=>{});
+    }
+
+    const interval = setInterval(() => {
+      if (!isProprietaire) addPoints(1); 
+      updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { lastSeen: Date.now() }).catch(()=>{});
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [dbUser, isBoss, isBanned]);
+
+  useEffect(() => {
+    if (!dbUser || !activeCourse) return;
+    const unsub = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'personalNotes', dbUser.id), (docSnap) => {
+      if (docSnap.exists()) setPersonalNote(docSnap.data()[activeCourse] || ''); else setPersonalNote('');
+    });
+    return () => unsub();
+  }, [dbUser, activeCourse]);
+
+  // --- AUTHENTIFICATION ---
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault(); setAuthError(''); setIsLoading(true);
+    if (isLoginView) {
+      const found = dbUsers.find(u => u.email.toLowerCase() === authForm.email.toLowerCase() && u.password === authForm.password);
+      if (found) {
+        if(found.status === 'banned') { setAuthError("Ce compte a été suspendu par la Direction."); setIsLoading(false); return; }
+        if (authForm.rememberMe) localStorage.setItem('baz_auth_id', found.id);
+        else sessionStorage.setItem('baz_auth_id', found.id);
+        setDbUser(found);
+      } else setAuthError("Identifiants incorrects.");
+    } else {
+      if (authForm.password.length < 6) { setAuthError("Mot de passe : 6 caractères min."); setIsLoading(false); return; }
+      const finalUni = authForm.university === 'Autre' ? authForm.customUniversity : authForm.university;
+      if (!finalUni) { setAuthError("Veuillez renseigner votre université."); setIsLoading(false); return; }
+      if (dbUsers.find(u => u.email.toLowerCase() === authForm.email.toLowerCase())) { setAuthError("Cet email est déjà utilisé."); setIsLoading(false); return; }
+      setTempAuthCreds({ ...authForm, finalUni }); setShowManifesto(true); 
+    }
+    setIsLoading(false);
+  };
+
+  const acceptManifestoAndRegister = async () => {
+    setIsLoading(true);
+    const newUserRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'users'));
+    const isFirstUser = dbUsers.length === 0;
+    const yearToSet = authForm.studyYear || (structure.years.length > 0 ? structure.years[0] : 'Pre-Med');
+    const newUser = {
+      id: newUserRef.id, name: tempAuthCreds.name.trim(), email: tempAuthCreds.email.toLowerCase(), password: tempAuthCreds.password,
+      studyYear: yearToSet, faculty: tempAuthCreds.faculty, university: tempAuthCreds.finalUni, avatarUrl: '',
+      role: isFirstUser ? 'superadmin' : 'member', status: 'active', joinedAt: Date.now(), lastSeen: Date.now(),
+      streak: { count: 1, lastActive: Date.now() }, points: 0, weeklyPoints: 0, scores: {}, completedCourses: [], inventory: {}, lastDailyReward: 0
+    };
+    try {
+      await setDoc(newUserRef, newUser);
+      if (tempAuthCreds.rememberMe) localStorage.setItem('baz_auth_id', newUser.id);
+      else sessionStorage.setItem('baz_auth_id', newUser.id);
+      setDbUser(newUser); setShowManifesto(false); setTempAuthCreds(null);
+    } catch (err) { setAuthError("Erreur de création: " + err.message); setShowManifesto(false); } finally { setIsLoading(false); }
+  };
+
+  const handleLogout = () => { localStorage.removeItem('baz_auth_id'); sessionStorage.removeItem('baz_auth_id'); setDbUser(null); setCurrentTab('home'); setNavState('years'); setShowShop(false); };
+
+  // --- ACTIONS GLOBALES & UTILS ---
+  const updateSettings = async (updates) => { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'structure'), { ...structure, ...updates }, { merge: true }); };
+
+  const handleBanUser = async (userId, banStatus) => {
+     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', userId), { status: banStatus ? 'banned' : 'active' });
+     addToast(banStatus ? "Utilisateur banni." : "Utilisateur réhabilité.", "success");
+  };
+
+  const addPoints = async (amount) => {
+    if (!dbUser || isProprietaire) return; 
+    try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { points: (dbUser.points || 0) + amount, weeklyPoints: (dbUser.weeklyPoints || 0) + amount }); } catch(e) {}
+  };
+
+  const claimDailyReward = async () => {
+     const canClaimDaily = dbUser && (!dbUser.lastDailyReward || new Date(dbUser.lastDailyReward).toDateString() !== new Date().toDateString());
+     if (!canClaimDaily || isProprietaire) return;
+     const reward = Math.floor(Math.random() * 101) + 50; 
+     try {
+       await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { points: (dbUser.points || 0) + reward, lastDailyReward: Date.now() });
+       addToast(`🎁 +${reward} points gagnés !`, "success");
+     } catch(e) { addToast("Erreur", "error"); }
+  };
+
+  const buyShopItem = async (item) => {
+    if (hasActiveItem(dbUser, item.id) && item.durationDays > 0) return addToast("Déjà actif !", "error");
+    if (hasActiveItem(dbUser, item.id) && item.durationDays === 0) return addToast("Déjà en réserve !", "error");
+    if (!isProprietaire && (dbUser?.points || 0) < item.price) return addToast("Points insuffisants !", "error");
+    try {
+       const newPoints = isProprietaire ? dbUser.points : (dbUser.points - item.price);
+       const newValue = item.durationDays === 0 ? true : Date.now() + (item.durationDays * 24 * 60 * 60 * 1000);
+       await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { points: newPoints, [`inventory.${item.id}`]: newValue });
+       addToast(`Achat réussi ! 🎉`, "success");
+    } catch(err) { addToast("Erreur lors de l'achat.", "error"); }
+  };
+
+  const processImageUpload = (file, callback) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
+            let width = img.width; let height = img.height;
+            if (width > height && width > 800) { height *= 800 / width; width = 800; }
+            else if (height > 800) { width *= 800 / height; height = 800; }
+            canvas.width = width; canvas.height = height;
+            ctx.drawImage(img, 0, 0, width, height);
+            callback(canvas.toDataURL('image/jpeg', 0.6));
+        }; img.src = event.target.result;
+    }; reader.readAsDataURL(file);
+  }
+
+  const handleAvatarUpload = (e) => {
+      processImageUpload(e.target.files[0], (base64Img) => {
+          updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { avatarUrl: base64Img })
+              .then(() => addToast("Avatar mis à jour !")).catch(() => addToast("Erreur", "error"));
+      });
+  };
+
+  const handleContentImageUpload = (e) => {
+      processImageUpload(e.target.files[0], (base64Img) => {
+          setEditorForm(prev => ({...prev, imageUrl: base64Img}));
+          addToast("Image attachée au contenu avec succès !", "success");
+      });
+  };
+
+  const sendReport = async (e) => {
+    e.preventDefault();
+    if (!reportDialog || !reportMessage.trim()) return;
+    try {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'reports'), {
+        message: reportMessage, targetId: reportDialog.id, course: reportDialog.course || activeCourse,
+        status: 'pending', createdAt: Date.now(), reporterId: dbUser?.id, reporterName: dbUser?.name
+      });
+      addToast("Signalement envoyé avec succès ! L'équipe s'en occupe.", "success");
+      setReportDialog(null);
+      setReportMessage('');
+    } catch (err) {
+      addToast("Erreur lors de l'envoi du signalement.", "error");
+    }
+  };
+
+  const handlePublishContent = async (e) => {
+      e.preventDefault();
+      if (!adminCourse) return addToast("Sélectionnez un cours cible.", "error");
+      const sectionDef = structure.sections.find(s => s.id === newSectionType);
+      
+      const basePayload = {
+          year: adminYear, subject: adminSubject, course: adminCourse, sectionId: newSectionType, sectionType: sectionDef.type,
+          imageUrl: editorForm.imageUrl, authorId: dbUser?.id, authorName: dbUser?.name, createdAt: Date.now()
+      };
+      let finalPayload = {};
+      
+      if (sectionDef.type === 'text') {
+          if (!editorForm.text.trim() && !editorForm.imageUrl) return; 
+          finalPayload = { ...basePayload, text: editorForm.text };
+      } else if (sectionDef.type === 'flashcard') {
+          if (!editorForm.question.trim() || !editorForm.answer.trim()) return;
+          finalPayload = { ...basePayload, question: editorForm.question, answer: editorForm.answer };
+      } else if (sectionDef.type === 'qcm') {
+          if (!editorForm.question.trim() || !editorForm.options.trim() || editorForm.correctOption === '') return;
+          const opts = editorForm.options.split(',').map(o => o.trim());
+          finalPayload = { ...basePayload, question: editorForm.question, options: opts, correctOption: parseInt(editorForm.correctOption, 10) };
+      }
+
+      try {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'content'), finalPayload);
+          addToast("Publié avec succès !"); setEditorForm({ text: '', question: '', answer: '', options: '', correctOption: '', imageUrl: '' }); 
+      } catch (err) { addToast("Erreur", "error"); }
+  };
+
+  // PROGRAMME & STRUCTURE (AJOUT / SUPPRESSION)
+  const handleAddYear = async () => {
+      if(!newYearText.trim()) return;
+      if(structure.years.includes(newYearText.trim())) return addToast('Cette année existe déjà', 'error');
+      try {
+          await updateSettings({ years: [...structure.years, newYearText.trim()] });
+          addToast(`Année ajoutée avec succès !`); setNewYearText('');
+      } catch(e) { addToast("Erreur", "error"); }
+  };
+  const handleAddSubject = async () => {
+      if(!newSubj.year || !newSubj.name.trim()) return;
+      const updatedSubjects = { ...structure.subjects };
+      if (!updatedSubjects[newSubj.year]) updatedSubjects[newSubj.year] = [];
+      if (!updatedSubjects[newSubj.year].includes(newSubj.name.trim())) {
+          updatedSubjects[newSubj.year].push(newSubj.name.trim());
+          try { await updateSettings({ subjects: updatedSubjects }); addToast(`Matière ajoutée !`); setNewSubj({ year: '', name: '' }); } catch(e) {}
+      } else addToast("Existe déjà.", "error");
+  };
+  const handleAddCourse = async () => {
+      if(!newCrs.subject || !newCrs.name.trim()) return;
+      const updatedCourses = { ...structure.courses };
+      if (!updatedCourses[newCrs.subject]) updatedCourses[newCrs.subject] = [];
+      if (!updatedCourses[newCrs.subject].includes(newCrs.name.trim())) {
+          updatedCourses[newCrs.subject].push(newCrs.name.trim());
+          try { await updateSettings({ courses: updatedCourses }); addToast(`Cours ajouté !`); setNewCrs({ subject: '', name: '' }); } catch(e) {}
+      } else addToast("Existe déjà.", "error");
+  };
+  const handleDeleteYear = async (year) => { askConfirm(`Supprimer l'année "${year}" ?`, async () => { const newYears = structure.years.filter(y => y !== year); const newSubjects = { ...structure.subjects }; delete newSubjects[year]; await updateSettings({ years: newYears, subjects: newSubjects }); addToast(`Année supprimée`); }); };
+  const handleDeleteSubject = async (year, subj) => { askConfirm(`Supprimer "${subj}" ?`, async () => { const newSubjects = { ...structure.subjects }; newSubjects[year] = newSubjects[year].filter(s => s !== subj); const newCourses = { ...structure.courses }; delete newCourses[subj]; await updateSettings({ subjects: newSubjects, courses: newCourses }); addToast(`Matière supprimée`); }); };
+  const handleDeleteCourse = async (subj, crs) => { askConfirm(`Supprimer "${crs}" ?`, async () => { const newCourses = { ...structure.courses }; newCourses[subj] = newCourses[subj].filter(c => c !== crs); await updateSettings({ courses: newCourses }); addToast(`Cours supprimé`); }); };
+  const handleUpdateUserYear = async (newYear) => { try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', dbUser.id), { studyYear: newYear }); addToast(`Vous êtes passé en ${newYear} 🎉`, "success"); } catch(e) {} };
+
+  // NOUVEAU PARSER IA/TEXTE
+  const handleBulkImportProcess = async () => {
+      if(!bulkText.trim() || !adminCourse) return addToast("Texte ou cible manquante", "error");
+      
+      const blocks = bulkText.split(/\n\s*\n/); // Séparation par ligne vide
+      let importedCount = 0;
+      
+      try {
+          if (newSectionType === 'flashcards' || newSectionType === 'flashcard') {
+              for (let block of blocks) {
+                  const qMatch = block.match(/Q\s*:\s*([\s\S]*?)(?=R\s*:|$)/i);
+                  const rMatch = block.match(/R\s*:\s*([\s\S]*)$/i);
+                  if (qMatch && rMatch && qMatch[1].trim() && rMatch[1].trim()) {
+                      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'content'), {
+                          year: adminYear, subject: adminSubject, course: adminCourse,
+                          sectionId: 'flashcards', sectionType: 'flashcard',
+                          question: qMatch[1].trim(), answer: rMatch[1].trim(),
+                          authorId: dbUser?.id, authorName: dbUser?.name, createdAt: Date.now()
+                      });
+                      importedCount++;
+                  }
+              }
+          } else if (newSectionType === 'qcm') {
+              for (let block of blocks) {
+                  const lines = block.split('\n').map(l => l.trim()).filter(l => l);
+                  if(lines.length < 3) continue; // Minimum 1 Question + 2 options
+                  const question = lines[0];
+                  let options = []; let correctOption = 0;
+                  
+                  for(let i=1; i<lines.length; i++) {
+                      let opt = lines[i];
+                      if(opt.startsWith('(') && opt.endsWith(')')) {
+                          correctOption = i - 1; // Index 0-based
+                          opt = opt.slice(1, -1).trim(); // Retire les parenthèses
+                      }
+                      // Nettoyage de "A: ", "B) " etc.
+                      opt = opt.replace(/^[A-Z][\.:\)]\s*/i, '').trim();
+                      options.push(opt);
+                  }
+                  if(options.length >= 2) {
+                      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'content'), {
+                          year: adminYear, subject: adminSubject, course: adminCourse,
+                          sectionId: 'qcm', sectionType: 'qcm',
+                          question, options, correctOption,
+                          authorId: dbUser?.id, authorName: dbUser?.name, createdAt: Date.now()
+                      });
+                      importedCount++;
+                  }
+              }
+          }
+          addToast(`${importedCount} éléments importés !`, "success"); setBulkText('');
+      } catch(e) { addToast("Erreur d'importation.", "error"); }
+  }
+
+  // QCM interactif
+  const handleAnswerQcm = (itemId, selectedIdx, correctIdx) => {
+      if(qcmState[itemId]) return; 
+      const isCorrect = selectedIdx === correctIdx;
+      setQcmState(prev => ({...prev, [itemId]: { selected: selectedIdx, isCorrect }}));
+      if(isCorrect) { addPoints(5); addToast("Bonne réponse ! +5 pts 🎯"); } 
+      else { addToast("Presque ! Regarde la correction.", "error"); }
+  }
+
+  const navigateToTab = (tab, targetNavState = null) => {
+     window.history.pushState({ tab, targetNavState }, '');
+     setCurrentTab(tab); 
+     if (targetNavState) setNavState(targetNavState);
+     if(tab === 'community') setActiveTab('leaderboard'); 
+     setIsSidebarOpen(false); 
+  };
+
+  const handleGlobalBack = () => {
+     if (currentTab === 'explore') {
+        if (navState === 'content') setNavState('courses');
+        else if (navState === 'courses') setNavState('subjects');
+        else if (navState === 'subjects') setNavState('years');
+        else setCurrentTab('home');
+     } else setCurrentTab('home');
+  };
+
+  const selectCourse = (courseName) => {
+    setActiveCourse(courseName); setNavState('content'); setActiveTab(structure.sections[0]?.id || 'notes');
+  };
+
+  // --- FILTRES & UI ---
+  const activeThemeObj = THEMES.find(t => t.id === structure.theme) || THEMES[0];
+  const themeVariables = { '--theme-primary': activeThemeObj.primary, '--theme-bg': activeThemeObj.bg, '--theme-accent': activeThemeObj.accent };
+
+  if (isInitializing) return <div className="min-h-[100dvh] flex items-center justify-center bg-slate-900"><HeartPulse className="animate-pulse w-16 h-16 text-white" /></div>;
+  if (structure.isMaintenanceMode && !isBoss) return <div className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center text-white" style={{backgroundColor: activeThemeObj.primary}}><PauseCircle className="w-20 h-20 mb-6 opacity-80" /><h1 className="text-3xl font-serif font-extrabold mb-4">Site en Travaux</h1><p className="text-sm opacity-90 mb-8">Maintenance en cours. Accès Direction uniquement.</p></div>;
+  if (isBanned) return <div className="min-h-[100dvh] bg-slate-900 flex flex-col items-center justify-center p-6 text-center text-white"><ShieldAlert className="w-16 h-16 text-rose-500 mb-4"/><h1 className="text-2xl font-bold mb-6">Accès Révoqué</h1><p className="text-slate-400 mb-6 text-sm max-w-sm">Suite à un non-respect des règles, la Direction a suspendu votre compte. Vous ne pouvez plus accéder à Baz Pinochio.</p></div>;
+
+  if (showManifesto) return (
+    <div className="min-h-[100dvh] bg-slate-900 text-white flex items-center justify-center p-6">
+      <div className="z-10 max-w-2xl bg-slate-800/80 backdrop-blur-md p-10 rounded-3xl border border-slate-700 text-center shadow-2xl slide-up">
+        <h1 className="text-4xl font-serif font-extrabold mb-8 text-amber-400">Noblesse Oblige</h1>
+        <p className="font-sans text-lg leading-relaxed text-slate-300 text-justify mb-8">La réussite est collective. Partageons nos notes, signalons les erreurs, et entraidons-nous pour atteindre le sommet.</p>
+        <button onClick={acceptManifestoAndRegister} disabled={isLoading} className="px-8 py-4 rounded-xl font-bold bg-amber-600 hover:bg-amber-500 text-white w-full transition-transform active:scale-95">{isLoading ? 'Création...' : "J'accepte et je rejoins l'équipe"}</button>
+      </div>
+    </div>
+  );
+
+  if (!dbUser) return (
+    <div className="min-h-[100dvh] flex flex-col p-6 fade-in" style={{backgroundColor: activeThemeObj.bg}}>
+      <div className="flex-1 flex flex-col justify-center max-w-sm mx-auto w-full">
+        <div className="w-16 h-16 mx-auto mb-4 text-white rounded-full flex items-center justify-center shadow-lg" style={{backgroundColor: activeThemeObj.primary}}><Stethoscope className="w-8 h-8"/></div>
+        <h1 className="text-3xl font-serif font-extrabold text-slate-900 text-center">Baz Pinochio</h1>
+        <p className="text-[10px] tracking-widest text-slate-500 mb-8 font-bold uppercase text-center">Noblesse Oblige</p>
+        
+        <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-100">
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            {!isLoginView && (
+              <>
+                <input type="text" placeholder="Nom Complet" required value={authForm.name} onChange={e=>setAuthForm({...authForm, name: e.target.value})} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm focus:border-[var(--theme-primary)]" />
+                <div className="flex gap-2">
+                  <select value={authForm.studyYear} onChange={e=>setAuthForm({...authForm, studyYear: e.target.value})} className="w-1/2 p-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm">
+                      {structure.years.map(y => <option key={`auth-y-${y}`} value={y}>{y}</option>)}
+                  </select>
+                  <select value={authForm.faculty} onChange={e=>setAuthForm({...authForm, faculty: e.target.value})} className="w-1/2 p-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm"><option value="Médecine">Médecine</option><option value="Pharmacie">Pharmacie</option></select>
+                </div>
+                <select required value={authForm.university} onChange={e=>setAuthForm({...authForm, university: e.target.value})} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm"><option value="">Université</option>{UNIVERSITIES.map(u => <option key={u} value={u}>{u}</option>)}<option value="Autre">Autre</option></select>
+              </>
+            )}
+            <input type="email" placeholder="Adresse E-mail" required value={authForm.email} onChange={e=>setAuthForm({...authForm, email: e.target.value})} className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm focus:border-[var(--theme-primary)]" />
+            <div className="relative">
+              <input type={showPassword ? "text" : "password"} placeholder="Mot de passe" required value={authForm.password} onChange={e=>setAuthForm({...authForm, password: e.target.value})} className="w-full p-3.5 pr-12 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm focus:border-[var(--theme-primary)]" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"><Eye className="w-5 h-5" /></button>
+            </div>
+            {authError && <div className="text-rose-600 text-xs font-bold bg-rose-50 p-3 rounded-xl">{authError}</div>}
+            <button type="submit" disabled={isLoading} className="w-full text-white font-bold py-3.5 rounded-xl shadow-md active:scale-95 transition-transform" style={{backgroundColor: activeThemeObj.primary}}>{isLoginView ? 'Connexion' : "S'inscrire"}</button>
+          </form>
+          <div className="mt-5 pt-5 border-t border-slate-100 text-center text-xs text-slate-500">{isLoginView ? "Nouveau ?" : "Déjà un compte ?"} <button onClick={() => setIsLoginView(!isLoginView)} className="font-bold text-slate-900">Cliquez ici</button></div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Filtres
+  const activeUsers = dbUsers.filter(u => u.status !== 'banned');
+  const bannedUsers = dbUsers.filter(u => u.status === 'banned');
+  const rankedUsers = activeUsers.filter(u => u.role !== 'superadmin' && u.role !== 'co_owner').filter(u => isBoss ? true : u.studyYear === dbUser?.studyYear).sort((a,b) => (b.points || 0) - (a.points || 0));
+  
+  const searchNorm = normalizeString(searchQuery);
+  let displayedContent = searchNorm.length > 2 
+    ? content.filter(c => normalizeString(c.question).includes(searchNorm) || normalizeString(c.text).includes(searchNorm) || normalizeString(c.course).includes(searchNorm)) 
+    : content.filter(c => c.year === activeYear && c.subject === activeSubject && c.course === activeCourse);
+  const sectionContent = displayedContent.filter(c => searchNorm.length > 2 ? true : c.sectionId === activeTab);
+  const activeSectionObj = structure.sections.find(s => s.id === activeTab) || structure.sections[0];
+  
+  const founders = dbUsers.filter(u => u.role === 'superadmin' || u.role === 'co_owner');
+  const myEditors = dbUsers.filter(u => u.role === 'editor' && u.studyYear === dbUser?.studyYear);
+  const displayedComments = (activeTab === 'chat_global') ? comments.filter(c => c.room === 'global' || !c.room) : comments.filter(c => c.room === dbUser?.studyYear);
+
+  const getSubjectProgress = (subject) => {
+    const allCoursesInSubject = structure.courses[subject] || [];
+    if (allCoursesInSubject.length === 0) return 0;
+    const completed = allCoursesInSubject.filter(c => dbUser.completedCourses?.includes(c)).length;
+    return Math.round((completed / allCoursesInSubject.length) * 100);
+  };
+
+  // Statistiques Boss Dashboard
+  const newUsersToday = activeUsers.filter(u => u.joinedAt > Date.now() - 86400000).length;
+  const pendingReports = reports.filter(r=>r.status==='pending').length;
+
+  return (
+    <div className={`custom-theme-wrapper h-full text-slate-800 dark:text-slate-100 bg-[var(--theme-bg)] dark:bg-slate-900 transition-colors duration-300 font-sans`} style={themeVariables}>
+      
+      <div className="fixed top-4 left-4 right-4 md:left-auto md:w-96 z-[999] flex flex-col gap-2 pointer-events-none">
+        {toasts.map(t => (<div key={t.id} className={`px-4 py-3 rounded-xl shadow-lg font-bold text-xs flex items-center gap-2 slide-up ${t.type === 'error' ? 'bg-rose-50 text-rose-800 border-l-4 border-rose-500' : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-l-4 border-[var(--theme-primary)]'}`}><CheckCircle2 className="w-4 h-4"/>{t.message}</div>))}
+      </div>
+
+      {confirmDialog.isOpen && (
+         <div className="fixed inset-0 bg-black/60 z-[300] flex items-center justify-center p-4 backdrop-blur-sm fade-in">
+            <div className="bg-white dark:bg-slate-800 p-8 rounded-3xl w-full max-w-sm shadow-2xl text-center">
+               <h3 className="text-xl font-bold mb-6">{confirmDialog.message}</h3>
+               <div className="flex gap-3">
+                  <button onClick={() => setConfirmDialog({isOpen: false})} className="flex-1 py-3 bg-slate-100 dark:bg-slate-700 font-bold rounded-xl text-slate-600 dark:text-slate-200">Annuler</button>
+                  <button onClick={() => { confirmDialog.onConfirm(); setConfirmDialog({isOpen: false}); }} className="flex-1 py-3 bg-rose-500 text-white font-bold rounded-xl">Confirmer</button>
+               </div>
+            </div>
+         </div>
+      )}
+
+      {showShop && (
+        <div className="fixed inset-0 bg-white dark:bg-slate-900 z-[200] flex flex-col md:items-center md:justify-center md:bg-black/60 fade-in">
+          <div className="md:w-full md:max-w-xl md:rounded-3xl flex flex-col h-full md:h-auto bg-white dark:bg-slate-900">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center"><div className="flex items-center gap-2"><ShoppingBag className="text-amber-500 w-5 h-5"/><h2 className="font-bold">Boutique</h2></div><button onClick={()=>setShowShop(false)} className="text-slate-400 hover:text-slate-700"><XCircle className="w-6 h-6"/></button></div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50 dark:bg-slate-900/50">
+               <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl text-center shadow-sm">
+                  <p className="text-sm font-bold text-slate-500 mb-2 uppercase">Solde Actuel</p>
+                  <div className="text-4xl font-black text-[var(--theme-primary)]">{displayPoints} <span className="text-lg">pts</span></div>
+               </div>
+               {SHOP_ITEMS.map(item => {
+                  const isOwned = hasActiveItem(dbUser, item.id);
+                  return (
+                    <div key={item.id} className="bg-white dark:bg-slate-800 p-4 rounded-2xl flex gap-4 items-center shadow-sm">
+                       <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${item.bg} ${item.color}`}><item.icon className="w-6 h-6"/></div>
+                       <div className="flex-1">
+                          <h3 className="font-bold text-sm mb-1">{item.name}</h3><p className="text-[10px] text-slate-500">{item.desc}</p>
+                       </div>
+                       <button onClick={() => buyShopItem(item)} disabled={isOwned} className={`px-4 py-2 text-xs font-bold rounded-lg ${isOwned ? 'bg-slate-100 text-slate-400' : 'bg-slate-900 text-white active:scale-95'}`}>{isOwned ? 'Possédé' : `${item.price} pts`}</button>
+                    </div>
+                  );
+               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LAYOUT PRINCIPAL */}
+      <div className="flex h-[100dvh] overflow-hidden text-[15px]">
+        {isSidebarOpen && <div className="fixed inset-0 bg-black/50 z-40 fade-in" onClick={() => setIsSidebarOpen(false)} />}
+
+        {!isFocusMode && (
+          <aside className={`fixed inset-y-0 left-0 z-50 w-80 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col shadow-2xl transition-transform duration-300 flex ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center" style={{borderBottomColor: 'var(--theme-primary)'}}>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md" style={{backgroundColor: 'var(--theme-primary)'}}><Stethoscope className="w-6 h-6"/></div>
+                <div><h2 className="text-xl font-serif font-extrabold tracking-tight">Baz Pinochio</h2><span className="text-[10px] font-bold text-slate-500 uppercase">Noblesse Oblige</span></div>
+              </div>
+              <button onClick={() => setIsSidebarOpen(false)} className="p-2 text-slate-400 md:hidden"><X className="w-5 h-5"/></button>
+            </div>
+
+            {!isBoss && (
+              <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/50 flex justify-between items-center border-b border-slate-100 dark:border-slate-800 cursor-pointer hover:bg-slate-100 transition-colors" onClick={()=>{setShowShop(true); setIsSidebarOpen(false);}}>
+                <div className="flex items-center gap-2 font-bold"><Target className="w-5 h-5 text-sky-500"/> <span className="text-lg">{displayPoints}</span> pts</div>
+                <div className="flex items-center gap-1.5 font-bold"><Flame className={`w-5 h-5 ${dbUser?.streak?.count > 0 ? 'text-amber-500 fill-amber-500' : 'text-slate-300'}`}/> <span className="text-lg">{dbUser?.streak?.count || 0}</span></div>
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto py-4 hide-scrollbar">
+              <div className="px-4 mb-4">
+                 <button onClick={() => navigateToTab('home', 'years')} className={`w-full flex items-center gap-3 px-4 py-3 font-bold rounded-xl text-sm transition-colors ${currentTab === 'home' ? 'bg-slate-100 dark:bg-slate-800 text-[var(--theme-primary)]' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}><Home className="w-5 h-5"/> Accueil</button>
+                 <button onClick={() => navigateToTab('explore', navState === 'content' ? 'courses' : null)} className={`w-full flex items-center gap-3 px-4 py-3 font-bold rounded-xl text-sm mt-1 transition-colors ${currentTab === 'explore' ? 'bg-slate-100 dark:bg-slate-800 text-[var(--theme-primary)]' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}><Book className="w-5 h-5"/> Programme</button>
+              </div>
+
+              <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+                <p className="px-8 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Cours Rapides</p>
+                {structure.years.map(year => (
+                  <div key={year} className="mb-1">
+                    <button onClick={() => setExpandedYear(expandedYear === year ? '' : year)} className="flex justify-between items-center w-full px-8 py-2 text-xs font-bold text-slate-500 uppercase hover:text-slate-800 dark:hover:text-white transition-colors">{year} <ChevronDown className={`w-4 h-4 transition-transform ${expandedYear === year ? 'rotate-180' : ''}`} /></button>
+                    <div className={`overflow-hidden transition-all duration-300 ${expandedYear === year ? 'max-h-96' : 'max-h-0'}`}>
+                      {(structure.subjects[year] || []).map(sub => (
+                        <div key={sub}>
+                          <button onClick={() => setExpandedSubject(expandedSubject === sub ? '' : sub)} className="flex justify-between items-center w-full px-8 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"><span>{sub}</span><ChevronDown className={`w-3 h-3 transition-transform ${expandedSubject === sub ? 'rotate-180' : ''}`} /></button>
+                          <div className={`overflow-hidden transition-all duration-300 bg-slate-50/50 dark:bg-slate-900/50 ${expandedSubject === sub ? 'max-h-96' : 'max-h-0'}`}>
+                            {(structure.courses[sub] || []).map(crs => (
+                              <button key={crs} onClick={() => { setActiveYear(year); setActiveSubject(sub); selectCourse(crs); navigateToTab('explore', 'content'); }} className={`w-full text-left pl-12 pr-6 py-2 text-sm transition-colors ${activeCourse === crs && currentTab === 'explore' ? 'font-bold bg-white dark:bg-slate-800 text-[var(--theme-primary)] dark:text-white shadow-sm border-l-4' : 'text-slate-500 border-l-4 border-transparent hover:text-slate-800'}`} style={{borderLeftColor: activeCourse === crs && currentTab === 'explore' ? 'var(--theme-primary)' : 'transparent'}}>
+                                {crs} {dbUser?.completedCourses?.includes(crs) && <CheckCircle2 className="w-3 h-3 text-emerald-500 inline ml-1"/>}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2 bg-white dark:bg-slate-900">
+              <button onClick={() => navigateToTab('team')} className={`w-full flex items-center gap-3 px-4 py-3 font-bold rounded-xl text-sm transition-colors ${currentTab === 'team' ? 'bg-amber-100 text-amber-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'}`}><Crown className="w-5 h-5"/> L'Équipe</button>
+              <button onClick={() => navigateToTab('community')} className={`w-full flex items-center gap-3 px-4 py-3 font-bold rounded-xl text-sm transition-colors ${currentTab === 'community' ? 'bg-sky-100 text-sky-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'}`}><Users className="w-5 h-5"/> Communauté</button>
+              
+              {isEditor && <button onClick={() => {setAdminTab('dashboard'); navigateToTab('admin');}} className="w-full flex items-center gap-3 px-4 py-3 font-bold rounded-xl text-sm text-white shadow-md relative hover:opacity-90 transition-opacity" style={{backgroundColor: 'var(--theme-primary)'}}><Shield className="w-5 h-5"/> Espace Direction {pendingReports > 0 && <span className="absolute top-3 right-4 w-2 h-2 bg-rose-500 rounded-full animate-ping"></span>}</button>}
+              
+              <div className="flex items-center gap-3 px-2 pt-2 border-t border-slate-100 dark:border-slate-800 mt-2 cursor-pointer p-1 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors" onClick={()=>navigateToTab('profile')}>
+                {dbUser?.avatarUrl ? <img src={dbUser.avatarUrl} className="w-10 h-10 rounded-full object-cover border border-slate-200" /> : <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${getRank(dbUser?.points||0).bg} ${getRank(dbUser?.points||0).color}`}>{dbUser?.name?.charAt(0) || 'U'}</div>}
+                <div className="flex-1 overflow-hidden"><p className="truncate text-sm font-bold leading-tight">{dbUser?.name}</p><p className="text-[10px] uppercase font-bold text-slate-400">{isBoss ? 'Direction' : 'Membre'}</p></div>
+                <button onClick={(e) => { e.stopPropagation(); handleLogout(); }} className="text-slate-400 hover:text-rose-500 p-2 transition-colors"><LogOut className="w-5 h-5"/></button>
+              </div>
+            </div>
+          </aside>
+        )}
+
+        <main className={`flex-1 flex flex-col relative overflow-hidden ${isFocusMode ? 'pt-4 md:pt-12' : ''}`}>
+          
+          {!isFocusMode && (
+            <header className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 md:px-8 py-3 md:py-6 z-30 shrink-0 shadow-sm border-b border-slate-100 dark:border-slate-800 flex flex-col gap-3 sticky top-0">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 flex-1">
+                  <button onClick={() => setIsSidebarOpen(true)} className="p-2 -ml-2 text-slate-600 dark:text-slate-300 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"><Menu className="w-5 h-5 md:w-6 md:h-6"/></button>
+                  {currentTab !== 'home' && <button onClick={handleGlobalBack} className="p-2 text-slate-600 dark:text-slate-300 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"><ChevronLeft className="w-5 h-5 md:w-6 md:h-6"/></button>}
+                  <h1 className="text-lg md:text-2xl font-serif font-extrabold truncate">
+                    {currentTab === 'home' ? <span className="md:hidden">Accueil</span> : currentTab === 'explore' ? (navState === 'years' ? 'Programme' : navState === 'subjects' ? activeYear : navState === 'courses' ? activeSubject : activeCourse) : currentTab === 'community' ? 'Communauté' : currentTab === 'profile' ? 'Profil' : currentTab === 'team' ? "L'Équipe" : 'Direction'}
+                  </h1>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setIsDarkMode(!isDarkMode)} className="p-2 rounded-full text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"><Moon className="w-5 h-5 hidden dark:block"/><Sun className="w-5 h-5 dark:hidden"/></button>
+                </div>
+              </div>
+              {currentTab === 'explore' && navState === 'content' && (
+                 <div className="flex overflow-x-auto hide-scrollbar gap-2 mt-1 pb-1">
+                   {structure.sections.map(sec => <button key={sec.id} onClick={() => setActiveTab(sec.id)} className={`px-5 py-1.5 rounded-full text-xs font-bold transition-all ${activeTab === sec.id ? 'text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`} style={{backgroundColor: activeTab === sec.id ? 'var(--theme-primary)' : ''}}>{sec.name}</button>)}
+                 </div>
+              )}
+            </header>
+          )}
+
+          <div className={`flex-1 overflow-y-auto pb-20 md:pb-8 ${isFocusMode ? 'p-4 md:p-12' : 'p-4 md:p-8'}`}>
+            <div className="max-w-5xl mx-auto space-y-6">
+
+              {/* --- HOME --- */}
+              {currentTab === 'home' && (
+                <div className="fade-in space-y-6">
+                   {canClaimDaily && !isProprietaire && (
+                      <div onClick={claimDailyReward} className="bg-gradient-to-r from-amber-400 to-amber-600 p-4 rounded-2xl text-white font-bold flex justify-between items-center shadow-lg active:scale-95 transition-transform cursor-pointer hover:shadow-xl">
+                         <div className="flex gap-3 items-center"><Gift className="w-6 h-6"/><span>Coffre Quotidien Disponible !</span></div>
+                         <span className="bg-white/20 px-3 py-1 rounded-lg text-xs backdrop-blur-sm">Ouvrir</span>
+                      </div>
+                   )}
+                   <div className="relative">
+                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                     <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Chercher un cours ou un mot-clé (ex: Cellule, Sang...)" className="w-full pl-12 pr-4 py-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm outline-none shadow-sm focus:border-[var(--theme-primary)] transition-colors focus:ring-2 focus:ring-[var(--theme-primary)]/20" />
+                   </div>
+
+                   {searchNorm.length > 2 ? (
+                      <div className="space-y-4">
+                        <h3 className="font-bold text-sm text-slate-500 uppercase px-2 tracking-wider">Résultats ({displayedContent.length})</h3>
+                        {displayedContent.map(item => (
+                          <div key={item.id} onClick={() => { setActiveYear(item.year); setActiveSubject(item.subject); setActiveCourse(item.course); setActiveTab(item.sectionId); setCurrentTab('explore'); setNavState('content'); setSearchQuery(''); }} className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 cursor-pointer hover:border-[var(--theme-primary)] transition-all group">
+                             <p className="text-[10px] font-bold text-[var(--theme-primary)] mb-2 uppercase tracking-widest">{item.subject} &gt; <span className="text-slate-500 dark:text-slate-400">{item.course}</span></p>
+                             <p className="font-bold text-sm line-clamp-2 text-slate-800 dark:text-slate-200 group-hover:text-[var(--theme-primary)] transition-colors">{item.sectionType === 'qcm' || item.sectionType === 'flashcard' ? item.question : item.text}</p>
+                          </div>
+                        ))}
+                      </div>
+                   ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-4">
+                           <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center justify-center cursor-pointer hover:shadow-md transition-all group" onClick={() => setShowShop(true)}>
+                              <Target className="w-8 h-8 text-sky-500 mb-2 group-hover:scale-110 transition-transform"/>
+                              <p className="text-3xl font-black">{displayPoints}</p><p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Points</p>
+                           </div>
+                           <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center justify-center cursor-pointer hover:shadow-md transition-all group" onClick={() => setCurrentTab('community')}>
+                              <Trophy className="w-8 h-8 text-amber-500 mb-2 group-hover:scale-110 transition-transform"/>
+                              <p className="text-3xl font-black">{isProprietaire ? '👑' : `#${Math.max(1, rankedUsers.findIndex(u=>u.id===dbUser?.id) + 1)}`}</p><p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Classement</p>
+                           </div>
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-sm text-slate-500 uppercase px-2 mb-4 tracking-wider">Tes Matières ({dbUser?.studyYear})</h3>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {(structure.subjects[dbUser?.studyYear] || []).map(sub => {
+                              const progress = getSubjectProgress(sub);
+                              return (
+                                <div key={sub} onClick={() => { setActiveYear(dbUser.studyYear); setActiveSubject(sub); setCurrentTab('explore'); setNavState('courses'); }} className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-between cursor-pointer hover:border-[var(--theme-primary)] transition-all hover:shadow-md group">
+                                   <div><h4 className="font-bold text-lg group-hover:text-[var(--theme-primary)] transition-colors">{sub}</h4><p className="text-xs text-slate-500 mt-1 font-medium">{dbUser?.completedCourses?.filter(c => (structure.courses[sub]||[]).includes(c)).length} / {(structure.courses[sub]||[]).length} cours validés</p></div>
+                                   <div className="w-14 h-14 relative shrink-0"><svg viewBox="0 0 36 36" className="w-full h-full -rotate-90"><path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" className="text-slate-100 dark:text-slate-700" strokeWidth="3" /><path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="var(--theme-primary)" strokeWidth="4" strokeDasharray={`${progress}, 100`} strokeLinecap="round" /></svg><div className="absolute inset-0 flex items-center justify-center text-xs font-bold">{progress}%</div></div>
+                                </div>
+                              )
+                            })}
+                            {(structure.subjects[dbUser?.studyYear] || []).length === 0 && (
+                               <div className="col-span-full p-8 text-center bg-white dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-700 rounded-[2rem]"><Layers className="w-10 h-10 text-slate-300 mx-auto mb-3"/><p className="text-slate-500 font-medium">Aucune matière pour le moment.</p></div>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                   )}
+                </div>
+              )}
+
+              {/* --- EXPLORE --- */}
+              {currentTab === 'explore' && (
+                <div className="fade-in">
+                   {navState === 'years' && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{structure.years.map(y => <button key={y} onClick={() => {setActiveYear(y); setNavState('subjects');}} className="p-6 bg-white dark:bg-slate-800 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700 flex justify-between items-center font-bold text-lg hover:border-[var(--theme-primary)] transition-all hover:shadow-md group"><span className="flex items-center gap-4"><Layers className="w-6 h-6 text-[var(--theme-primary)] opacity-50 group-hover:opacity-100 transition-opacity"/>{y}</span><ChevronRight className="text-slate-300 group-hover:text-[var(--theme-primary)] transition-colors"/></button>)}</div>}
+                   {navState === 'subjects' && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{(structure.subjects[activeYear] || []).map(s => <button key={s} onClick={() => {setActiveSubject(s); setNavState('courses');}} className="p-6 bg-white dark:bg-slate-800 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700 flex justify-between items-center font-bold text-lg hover:border-[var(--theme-primary)] transition-all hover:shadow-md group"><span className="flex items-center gap-4"><FolderTree className="w-6 h-6 text-[var(--theme-primary)] opacity-50 group-hover:opacity-100 transition-opacity"/>{s}</span><ChevronRight className="text-slate-300 group-hover:text-[var(--theme-primary)] transition-colors"/></button>)}{(structure.subjects[activeYear] || []).length === 0 && <p className="text-center text-slate-500 py-10 md:col-span-2">Vide.</p>}</div>}
+                   {navState === 'courses' && <div className="grid gap-3">{(structure.courses[activeSubject] || []).map(c => <button key={c} onClick={() => selectCourse(c)} className="p-6 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex justify-between items-center text-left text-base font-medium hover:border-[var(--theme-primary)] transition-all hover:shadow-md"><span className="pr-4 leading-tight">{c}</span>{dbUser?.completedCourses?.includes(c) ? <CheckCircle2 className="w-6 h-6 text-emerald-500 shrink-0"/> : <ChevronRight className="w-5 h-5 text-slate-300 shrink-0"/></button>)}{(structure.courses[activeSubject] || []).length === 0 && <p className="text-center text-slate-500 py-10">Aucun cours.</p>}</div>}
+                   
+                   {navState === 'content' && (
+                     <>
+                        {activeSectionObj?.type === 'text' && sectionContent.length > 0 && (
+                          <div className="flex justify-end gap-2 mb-6">
+                            {isFocusMode && <><button onClick={() => setFontSize(f => Math.max(14, f - 2))} className="p-2.5 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 hover:bg-slate-50 transition-colors"><Type className="w-4 h-4"/></button><button onClick={() => setFontSize(f => Math.min(26, f + 2))} className="p-2.5 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 hover:bg-slate-50 transition-colors"><Type className="w-5 h-5"/></button></>}
+                            <button onClick={() => setIsFocusMode(!isFocusMode)} className={`p-2.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 transition-colors ${isFocusMode ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700'}`}>{isFocusMode ? <Minimize className="w-5 h-5"/> : <Maximize className="w-5 h-5"/></button>
+                          </div>
+                        )}
+
+                        {sectionContent.length === 0 ? <div className="py-20 text-center text-slate-400 flex flex-col items-center"><Notebook className="w-16 h-16 mb-4 opacity-20"/><p>La direction n'a pas encore publié de contenu ici.</p></div> : 
+                          sectionContent.map(item => (
+                            <div key={item.id} className="bg-white dark:bg-slate-800 p-8 md:p-12 rounded-[2.5rem] shadow-sm relative group mb-8 border border-slate-100 dark:border-slate-700">
+                               <div className="flex justify-between items-center mb-8">
+                                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-2"><PenTool className="w-3 h-3"/> {item.authorName || 'Direction'}</span>
+                                  <div className="flex gap-2">
+                                    <button onClick={() => {setReportDialog({id: item.id, course: item.course}); setReportMessage('');}} className="p-2 text-slate-400 hover:text-amber-500 transition-colors"><Flag className="w-4 h-4"/></button>
+                                    {(isBoss || (isEditor && activeYear === dbUser?.studyYear)) && <button onClick={() => askConfirm('Supprimer ce contenu ?', () => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'content', item.id)))} className="p-2 text-rose-400 opacity-0 md:group-hover:opacity-100 transition-opacity"><Trash2 className="w-4 h-4"/></button>}
+                                  </div>
+                               </div>
+
+                               {item.imageUrl && <div className="mb-10 flex justify-center"><img src={item.imageUrl} className="max-h-[400px] rounded-[2rem] shadow-md border border-slate-100 dark:border-slate-700 bg-slate-50 p-2" alt="Illustration" /></div>}
+                               
+                               {/* TEXTE EPURÉ */}
+                               {item.sectionType === 'text' && <div className="course-content font-serif whitespace-pre-wrap text-justify" style={{fontSize: `${fontSize}px`}}>{item.text}</div>}
+                               
+                               {/* FLASHCARD 3D INTERACTIVE */}
+                               {item.sectionType === 'flashcard' && (
+                                 <div className="flex flex-col items-center py-6">
+                                     <div 
+                                        className="relative w-full max-w-2xl h-80 md:h-96 cursor-pointer perspective-1000"
+                                        onClick={() => setFlippedCards(prev => ({...prev, [item.id]: !prev[item.id]}))}
+                                     >
+                                        <div className={`w-full h-full transition-transform duration-500 transform-style-3d relative ${flippedCards[item.id] ? 'rotate-y-180' : ''}`}>
+                                           {/* RECTO (Question) */}
+                                           <div className="absolute w-full h-full bg-white dark:bg-slate-800 rounded-[2.5rem] border-2 border-[var(--theme-primary)] flex flex-col items-center justify-center p-8 md:p-12 backface-hidden shadow-[0_10px_30px_-10px_rgba(0,0,0,0.1)]">
+                                              <p className="text-xl md:text-3xl font-black font-serif text-center text-slate-800 dark:text-white leading-snug">{item.question}</p>
+                                              <p className="absolute bottom-6 text-[10px] text-[var(--theme-primary)] font-bold uppercase tracking-widest bg-[var(--theme-primary)]/10 px-4 py-1.5 rounded-full">Taper pour retourner</p>
+                                           </div>
+                                           {/* VERSO (Réponse) */}
+                                           <div className="absolute w-full h-full bg-[var(--theme-primary)] text-white rounded-[2.5rem] flex flex-col items-center justify-center p-8 md:p-12 backface-hidden rotate-y-180 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.2)] overflow-hidden">
+                                              <p className="absolute top-6 text-[10px] font-bold uppercase tracking-widest opacity-60">Réponse</p>
+                                              <div className="overflow-y-auto w-full text-center hide-scrollbar"><p className="text-lg md:text-2xl font-medium whitespace-pre-wrap leading-relaxed">{item.answer}</p></div>
+                                           </div>
+                                        </div>
+                                     </div>
+                                 </div>
+                               )}
+
+                               {/* QCM MODERNE */}
+                               {item.sectionType === 'qcm' && (() => {
+                                   const isAnswered = qcmState[item.id] !== undefined;
+                                   const selectedIdx = qcmState[item.id]?.selected;
+                                   return (
+                                     <div>
+                                       <p className="font-serif font-black text-xl md:text-3xl mb-10 leading-snug text-slate-800 dark:text-white">{item.question}</p>
+                                       <div className="grid gap-4">
+                                          {(item.options || []).map((opt, i) => {
+                                             const isCorrectOption = i === item.correctOption;
+                                             let bg = "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-[var(--theme-primary)] hover:shadow-md cursor-pointer";
+                                             let textClass = "text-slate-700 dark:text-slate-300";
+                                             
+                                             if (isEditor && !isAnswered) { bg = isCorrectOption ? "bg-emerald-50/50 border-emerald-200" : bg; textClass = isCorrectOption ? "text-emerald-700" : textClass; }
+                                             else if (isAnswered) {
+                                                 if (isCorrectOption) { bg = "bg-emerald-500 border-emerald-500 text-white shadow-lg transform scale-[1.02] z-10"; textClass="text-white font-bold"; }
+                                                 else if (i === selectedIdx) { bg = "bg-rose-50 border-rose-200 dark:bg-rose-900/30 dark:border-rose-800"; textClass="text-rose-600 font-bold"; }
+                                                 else { bg = "bg-slate-50 dark:bg-slate-900/50 opacity-40 border-slate-100 dark:border-slate-800"; textClass="text-slate-400"; }
+                                             }
+                                             return (
+                                               <button key={i} disabled={isAnswered && !isEditor} onClick={() => handleAnswerQcm(item.id, i, item.correctOption)} className={`p-6 rounded-[1.5rem] border-2 text-left transition-all relative ${bg}`}>
+                                                  <div className="flex gap-5 items-center">
+                                                      <span className={`w-10 h-10 shrink-0 flex items-center justify-center rounded-full text-sm font-black transition-colors ${isAnswered && isCorrectOption ? 'bg-white/20 text-white' : isAnswered && i === selectedIdx ? 'bg-rose-200/50 text-rose-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>{String.fromCharCode(65+i)}</span>
+                                                      <span className={`text-base md:text-lg leading-snug ${textClass}`}>{opt}</span>
+                                                  </div>
+                                               </button>
+                                             );
+                                          })}
+                                       </div>
+                                     </div>
+                                   );
+                               })()}
+                            </div>
+                          ))
+                        }
+                        
+                        {activeSectionObj?.type === 'text' && sectionContent.length > 0 && !isFocusMode && (
+                           <div className="mt-12 bg-amber-50/50 dark:bg-amber-900/10 p-8 rounded-[2.5rem] border border-amber-100 dark:border-amber-900/30">
+                              <div className="flex items-center gap-2 mb-6 text-amber-800 dark:text-amber-500 text-xs font-bold uppercase tracking-widest"><Notebook className="w-4 h-4"/> Cahier Personnel</div>
+                              <textarea value={personalNote} onChange={e => { setPersonalNote(e.target.value); setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personalNotes', dbUser.id), { [activeCourse]: e.target.value, userName: dbUser.name }, { merge: true }); }} placeholder="Mnémoniques, notes de cours (privé)..." className="w-full h-48 p-6 bg-white dark:bg-slate-900 border-2 border-transparent focus:border-amber-300 dark:focus:border-amber-700 rounded-3xl outline-none transition-all shadow-sm resize-none text-base leading-relaxed" />
+                           </div>
+                        )}
+                     </>
+                   )}
+                </div>
+              )}
+
+              {/* --- COMMUNITY --- */}
+              {currentTab === 'community' && (
+                <div className="fade-in">
+                   <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl mb-6 overflow-x-auto hide-scrollbar">
+                     <button onClick={() => setActiveTab('leaderboard')} className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition-all shadow-sm ${activeTab === 'leaderboard' ? 'bg-white dark:bg-slate-700 text-[var(--theme-primary)] dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-white/50'}`}>🏆 Classement</button>
+                     <button onClick={() => setActiveTab('chat_class')} className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition-all shadow-sm ${activeTab === 'chat_class' ? 'bg-white dark:bg-slate-700 text-[var(--theme-primary)] dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-white/50'}`}>💬 {dbUser?.studyYear}</button>
+                     <button onClick={() => setActiveTab('chat_global')} className={`flex-1 min-w-[120px] py-3 px-4 rounded-xl text-xs md:text-sm font-bold transition-all shadow-sm ${activeTab === 'chat_global' ? 'bg-white dark:bg-slate-700 text-[var(--theme-primary)] dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-white/50'}`}>🌍 Global</button>
+                   </div>
+
+                   {activeTab === 'leaderboard' ? (
+                      <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+                         <div className="p-8 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 font-serif font-black text-2xl flex justify-between items-center">Top {isBoss ? 'Global' : dbUser?.studyYear} <Trophy className="text-amber-500 w-8 h-8"/></div>
+                         <div className="divide-y divide-slate-100 dark:divide-slate-700/50 p-2">
+                           {rankedUsers.slice(0, 50).map((u, i) => (
+                             <div key={u.id} className={`flex items-center gap-4 md:gap-6 p-4 md:p-6 rounded-2xl transition-colors ${u.id === dbUser?.id ? 'bg-sky-50 dark:bg-sky-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-700/30'}`}>
+                               <span className={`font-black w-8 text-center text-lg md:text-xl ${i===0?'text-amber-400 drop-shadow-md':i===1?'text-slate-400':i===2?'text-amber-700':'text-slate-400'}`}>{i+1}</span>
+                               <div className="flex-1 overflow-hidden">
+                                 <p className={`font-bold text-base md:text-lg truncate flex items-center gap-2 ${hasActiveItem(u, 'vip_name') ? 'text-fuchsia-600 dark:text-fuchsia-400' : ''}`}>{u.name} {i===0 && <Crown className="w-5 h-5 text-amber-500"/>}{hasActiveItem(u, 'badge_star') && i !== 0 && <Star className="w-4 h-4 text-amber-400 fill-amber-400"/>}</p>
+                                 <p className="text-xs text-slate-500 truncate mt-0.5">{u.university}</p>
+                               </div>
+                               <span className="font-black text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-slate-900 px-4 py-2 rounded-xl text-base">{u.points || 0}</span>
+                             </div>
+                           ))}
+                           {rankedUsers.length === 0 && <p className="p-10 text-center text-slate-400 font-medium">Classement vide.</p>}
+                         </div>
+                      </div>
+                   ) : (
+                      <div className="flex flex-col h-[calc(100vh-250px)] bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden relative">
+                        <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+                          {displayedComments.length === 0 ? <div className="h-full flex flex-col items-center justify-center text-slate-400 opacity-50"><MessageSquare className="w-12 h-12 mb-4"/><p>Lancez la discussion !</p></div> : displayedComments.map(c => {
+                             const isMe = c.userId === dbUser?.id;
+                             const authorObj = dbUsers.find(u => u.id === c.userId);
+                             if(authorObj?.status === 'banned') return null; 
+                             const isVip = hasActiveItem(authorObj, 'vip_name');
+                             return (
+                               <div key={c.id} className={`flex flex-col max-w-[85%] md:max-w-[70%] slide-up ${isMe ? 'ml-auto items-end' : 'mr-auto items-start'}`}>
+                                 <span className={`text-[10px] font-bold mb-1.5 mx-2 tracking-wide uppercase ${isVip ? 'text-fuchsia-500' : 'text-slate-400'}`}>{c.userName} {activeTab === 'chat_global' && !isMe && <span className="font-normal opacity-70">({authorObj?.studyYear || ''})</span>} {isVip && '✨'}</span>
+                                 <div className={`p-4 md:p-5 rounded-[1.5rem] text-[15px] shadow-sm ${isMe ? 'bg-[var(--theme-primary)] text-white rounded-br-sm' : 'bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-bl-sm'}`}>{c.text}</div>
+                               </div>
+                             );
+                          })}
+                          {/* Anchor for auto-scroll */}
+                          <div ref={chatEndRef} />
+                        </div>
+                        <form onSubmit={async (e) => { e.preventDefault(); if(!formData.answer.trim()) return; await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'comments'), {userId: dbUser.id, userName: dbUser.name, text: formData.answer, room: activeTab === 'chat_global' ? 'global' : dbUser.studyYear, createdAt: Date.now()}); setFormData({...formData, answer: ''}); }} className="p-4 md:p-6 bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700 flex gap-3">
+                          <input type="text" value={formData.answer} onChange={e=>setFormData({...formData, answer: e.target.value})} placeholder="Votre message..." className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-6 py-4 outline-none focus:border-[var(--theme-primary)] transition-colors" />
+                          <button type="submit" disabled={!formData.answer.trim()} className="bg-[var(--theme-primary)] text-white px-6 rounded-2xl font-bold active:scale-95 disabled:opacity-50 transition-transform"><Send className="w-6 h-6"/></button>
+                        </form>
+                      </div>
+                   )}
+                </div>
+              )}
+
+              {/* --- PROFILE --- */}
+              {currentTab === 'profile' && (
+                 <div className="fade-in space-y-6">
+                    <div className="bg-white dark:bg-slate-800 p-10 md:p-14 rounded-[3rem] shadow-sm border border-slate-100 dark:border-slate-700 text-center relative overflow-hidden">
+                       <div className="absolute top-0 right-0 p-8 opacity-5"><Award className="w-64 h-64"/></div>
+                       
+                       <div className="relative inline-block mb-8 cursor-pointer group" onClick={() => fileInputRef.current?.click()}>
+                         <input type="file" ref={fileInputRef} onChange={handleAvatarUpload} accept="image/*" className="hidden" />
+                         {dbUser?.avatarUrl ? <img src={dbUser.avatarUrl} className="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 mx-auto shadow-2xl group-hover:scale-105 transition-transform duration-300" style={{borderColor: 'var(--theme-primary)'}}/> : <div className={`w-32 h-32 md:w-40 md:h-40 rounded-full border-4 mx-auto flex items-center justify-center text-4xl md:text-5xl font-black shadow-2xl group-hover:scale-105 transition-transform duration-300 ${getRank(dbUser?.points||0).bg} ${getRank(dbUser?.points||0).color}`} style={{borderColor: 'var(--theme-primary)'}}>{dbUser?.name?.charAt(0)}</div>}
+                         <div className="absolute bottom-2 right-2 bg-slate-900 text-white p-3 rounded-full shadow-lg group-hover:scale-110 transition-transform"><Camera className="w-5 h-5"/></div>
+                       </div>
+                       
+                       <h2 className={`text-3xl md:text-4xl font-serif font-black ${hasActiveItem(dbUser, 'vip_name') ? 'text-fuchsia-600 dark:text-fuchsia-400 drop-shadow-sm' : ''}`}>{dbUser?.name}</h2>
+                       <p className="text-sm md:text-base text-slate-500 font-bold mt-2">{dbUser?.university}</p>
+                       
+                       <div className="mt-6 inline-flex items-center gap-3 bg-slate-50 dark:bg-slate-900 px-6 py-3 rounded-full border border-slate-200 dark:border-slate-700 hover:border-[var(--theme-primary)] transition-colors">
+                           <GraduationCap className="w-5 h-5 text-[var(--theme-primary)]" />
+                           <select value={dbUser?.studyYear} onChange={(e) => handleUpdateUserYear(e.target.value)} className="text-sm font-bold text-slate-700 dark:text-slate-200 bg-transparent outline-none cursor-pointer">
+                              {structure.years.map(y => <option key={y} value={y}>{y}</option>)}
+                           </select>
+                       </div>
+
+                       <div className="flex justify-center gap-4 mt-10">
+                          <div className="bg-slate-50 dark:bg-slate-900/80 rounded-3xl p-6 min-w-[140px] shadow-inner"><p className="text-4xl font-black text-sky-500">{displayPoints}</p><p className="text-[10px] font-bold uppercase text-slate-400 mt-1 tracking-widest">Points</p></div>
+                          <div className="bg-amber-50 dark:bg-amber-900/20 rounded-3xl p-6 min-w-[140px] border border-amber-100 dark:border-amber-800 shadow-inner"><p className="text-4xl font-black text-amber-500">{dbUser?.streak?.count || 0}</p><p className="text-[10px] font-bold uppercase text-amber-700 mt-1 tracking-widest">Série</p></div>
+                       </div>
+                       
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-10 max-w-lg mx-auto">
+                         <button onClick={() => setShowShop(true)} className="py-4 bg-amber-100 text-amber-800 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform hover:bg-amber-200"><ShoppingBag className="w-5 h-5"/> Boutique</button>
+                         <button onClick={handleLogout} className="py-4 bg-red-50 text-red-600 rounded-2xl text-sm font-bold border border-red-100 active:scale-95 transition-transform hover:bg-red-100"><LogOut className="w-5 h-5 inline mr-2"/> Déconnexion</button>
+                       </div>
+                    </div>
+                 </div>
+              )}
+
+              {/* --- EQUIPE --- */}
+              {currentTab === 'team' && (
+                 <div className="fade-in space-y-10">
+                    <div className="relative overflow-hidden rounded-[3rem] shadow-2xl border border-white/10 group">
+                        <div className="flex flex-col md:flex-row h-48 md:h-72 w-full haiti-flag-banner">
+                            <div className="w-full h-full bg-[#00209F]"></div><div className="w-full h-full bg-[#D21034]"></div>
+                        </div>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-black/20 backdrop-blur-[1px]">
+                             <div className="bg-white/90 text-slate-900 px-6 py-2 rounded-full font-serif font-bold text-xs md:text-sm mb-4 shadow-[0_0_20px_rgba(255,255,255,0.4)] border border-yellow-500/50 backdrop-blur-sm">L'UNION FAIT LA FORCE</div>
+                             <h2 className="text-4xl md:text-7xl font-black font-serif tracking-widest uppercase text-center" style={{textShadow: '0 10px 30px rgba(0,0,0,0.8)'}}>Créé en Haïti</h2>
+                             <p className="mt-6 font-bold bg-black/40 border border-white/20 px-6 py-2 rounded-full text-xs md:text-sm backdrop-blur-md opacity-90">7 Avril 2026</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-10 md:p-16 rounded-[3rem] text-center text-white relative overflow-hidden shadow-2xl border border-slate-700">
+                       <h2 className="text-3xl md:text-4xl font-serif font-black mb-12">La Direction</h2>
+                       <div className="flex justify-center gap-8 flex-wrap">
+                          {founders.map(member => (
+                            <div key={member.id} className="bg-white/5 backdrop-blur-md p-8 rounded-[2.5rem] border border-white/10 flex flex-col items-center w-64 hover:bg-white/10 transition-colors shadow-xl">
+                               {member.avatarUrl ? <img src={member.avatarUrl} className="w-28 h-28 rounded-full object-cover border-4 border-amber-400 mb-6 shadow-lg"/> : <div className="w-28 h-28 bg-white text-slate-900 rounded-full flex items-center justify-center text-4xl font-black mb-6 shadow-lg">{member.name.charAt(0)}</div>}
+                               <h3 className="text-xl font-bold">{member.name}</h3>
+                               <span className="mt-3 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-400 text-amber-950 shadow-sm">{member.role === 'superadmin' ? 'Fondateur' : 'Co-Propriétaire'}</span>
+                            </div>
+                          ))}
+                       </div>
+                    </div>
+                 </div>
+              )}
+
+              {/* --- ADMIN (MINIMALISTE) --- */}
+              {currentTab === 'admin' && isEditor && (
+                 <div className="flex flex-col md:flex-row gap-6 fade-in h-full">
+                    {/* Menu Latéral Clean */}
+                    <div className="w-full md:w-64 shrink-0 space-y-1.5">
+                       <button onClick={() => setAdminTab('dashboard')} className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold flex items-center gap-3 transition-colors ${adminTab === 'dashboard' ? 'bg-[var(--theme-primary)] text-white shadow-md' : 'bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><LayoutDashboard className="w-5 h-5"/> Général</button>
+                       <button onClick={() => setAdminTab('content')} className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold flex items-center gap-3 transition-colors ${adminTab === 'content' ? 'bg-[var(--theme-primary)] text-white shadow-md' : 'bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><PenTool className="w-5 h-5"/> Publier Cours</button>
+                       {isBoss && <button onClick={() => setAdminTab('structure')} className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold flex items-center gap-3 transition-colors ${adminTab === 'structure' ? 'bg-[var(--theme-primary)] text-white shadow-md' : 'bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><FolderTree className="w-5 h-5"/> Programme</button>}
+                       <button onClick={() => setAdminTab('reports')} className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold flex justify-between items-center transition-colors ${adminTab === 'reports' ? 'bg-[var(--theme-primary)] text-white shadow-md' : 'bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><span className="flex gap-3"><AlertTriangle className="w-5 h-5"/> Alertes</span> {pendingReports > 0 && <span className="bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full">{pendingReports}</span>}</button>
+                       {isBoss && <button onClick={() => setAdminTab('users')} className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold flex items-center gap-3 transition-colors ${adminTab === 'users' ? 'bg-[var(--theme-primary)] text-white shadow-md' : 'bg-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><Users className="w-5 h-5"/> Membres</button>}
+                       {isProprietaire && <button onClick={() => setAdminTab('notebooks')} className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold flex items-center gap-3 transition-colors ${adminTab === 'notebooks' ? 'bg-amber-500 text-white shadow-md' : 'bg-transparent text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20'}`}><Notebook className="w-5 h-5"/> Cahiers Privés</button>}
+                       {isBoss && <button onClick={() => setAdminTab('banned')} className={`w-full text-left px-5 py-4 rounded-2xl text-sm font-bold flex items-center gap-3 transition-colors mt-4 border border-rose-100 dark:border-rose-900/30 ${adminTab === 'banned' ? 'bg-rose-500 text-white shadow-md border-transparent' : 'bg-transparent text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20'}`}><UserX className="w-5 h-5"/> Bannis</button>}
+                    </div>
+
+                    {/* Zone de contenu principale */}
+                    <div className="flex-1 bg-white dark:bg-slate-800 rounded-[2.5rem] p-6 md:p-10 shadow-sm border border-slate-100 dark:border-slate-700 min-h-[600px]">
+                        
+                        {adminTab === 'dashboard' && (
+                           <div className="space-y-8 fade-in">
+                              <div><h2 className="text-3xl font-black font-serif mb-2">Bon retour, {dbUser.name.split(' ')[0]}.</h2><p className="text-slate-500">Aperçu global de la plateforme.</p></div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                 <div className="bg-slate-50 dark:bg-slate-900/50 p-8 rounded-[2rem] border border-slate-100 dark:border-slate-700/50"><Activity className="text-sky-500 mb-4 w-8 h-8"/><p className="text-4xl font-black">{activeUsers.length}</p><p className="text-xs font-bold text-slate-400 uppercase mt-2 tracking-widest">Étudiants Actifs</p></div>
+                                 <div className="bg-emerald-50 dark:bg-emerald-900/20 p-8 rounded-[2rem] border border-emerald-100 dark:border-emerald-900/30"><User className="text-emerald-500 mb-4 w-8 h-8"/><p className="text-4xl font-black">{newUsersToday}</p><p className="text-xs font-bold text-emerald-600 uppercase mt-2 tracking-widest">Nouveaux (24h)</p></div>
+                                 <div className="bg-amber-50 dark:bg-amber-900/20 p-8 rounded-[2rem] border border-amber-100 dark:border-amber-900/30"><BookOpen className="text-amber-500 mb-4 w-8 h-8"/><p className="text-4xl font-black">{content.length}</p><p className="text-xs font-bold text-amber-600 uppercase mt-2 tracking-widest">Cours Publiés</p></div>
+                                 <div className="bg-rose-50 dark:bg-rose-900/20 p-8 rounded-[2rem] border border-rose-100 dark:border-rose-900/30"><AlertTriangle className="text-rose-500 mb-4 w-8 h-8"/><p className="text-4xl font-black">{pendingReports}</p><p className="text-xs font-bold text-rose-600 uppercase mt-2 tracking-widest">Signalements</p></div>
+                              </div>
+                           </div>
+                        )}
+
+                        {adminTab === 'content' && (
+                           <div className="fade-in">
+                              <h2 className="text-2xl font-bold mb-8 text-[var(--theme-primary)] dark:text-white">Éditeur</h2>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                                 <select value={adminYear} onChange={e => {setAdminYear(e.target.value); setAdminSubject(''); setAdminCourse('');}} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none"><option value="">1. Année...</option>{structure.years.map(y => <option key={y} value={y}>{y}</option>)}</select>
+                                 <select value={adminSubject} onChange={e => {setAdminSubject(e.target.value); setAdminCourse('');}} disabled={!adminYear} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none disabled:opacity-50"><option value="">2. Matière...</option>{(structure.subjects[adminYear] || []).map(s => <option key={s} value={s}>{s}</option>)}</select>
+                                 <select value={adminCourse} onChange={e => setAdminCourse(e.target.value)} disabled={!adminSubject} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none disabled:opacity-50"><option value="">3. Cours...</option>{(structure.courses[adminSubject] || []).map(c => <option key={c} value={c}>{c}</option>)}</select>
+                              </div>
+
+                              {adminCourse && (
+                                 <div className="animate-in fade-in border-t border-slate-100 dark:border-slate-700 pt-8">
+                                  <div className="flex flex-wrap gap-3 mb-8">
+                                    {structure.sections.map(sec => <button key={sec.id} onClick={() => setNewSectionType(sec.id)} className={`px-6 py-3 rounded-xl text-sm font-bold transition-colors ${newSectionType === sec.id ? 'bg-[var(--theme-primary)] text-white shadow-md' : 'bg-slate-100 dark:bg-slate-900 text-slate-500 hover:bg-slate-200'}`}>{sec.name}</button>)}
+                                    <button onClick={() => setIsBulkMode(!isBulkMode)} className={`ml-auto px-6 py-3 rounded-xl text-sm font-bold flex gap-2 items-center transition-colors ${isBulkMode ? 'bg-indigo-600 text-white shadow-md' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 hover:bg-indigo-100'}`}><Zap className="w-4 h-4"/> Mode IA / Texte Brut</button>
+                                  </div>
+
+                                  {isBulkMode ? (
+                                    <div className="space-y-4 animate-in slide-up">
+                                      <div className="bg-indigo-50 dark:bg-indigo-900/20 p-5 rounded-2xl text-xs font-mono text-indigo-800 dark:text-indigo-300 leading-relaxed border border-indigo-100 dark:border-indigo-800/50">
+                                         {newSectionType === 'qcm' ? "Format (Sautez une ligne entre chaque QCM) :\n\nQuestion\nA: Option 1\n(B: Bonne Option)\nC: Option 3" : "Format (Sautez une ligne entre chaque carte) :\n\nQ: Question\nR: Réponse"}
+                                      </div>
+                                      <textarea value={bulkText} onChange={e=>setBulkText(e.target.value)} placeholder="Collez vos notes ici..." className="w-full h-80 p-6 rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:border-indigo-400 focus:bg-white dark:focus:bg-slate-800 transition-colors resize-none" />
+                                      <button onClick={handleBulkImportProcess} className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg active:scale-95 transition-all text-lg flex justify-center items-center gap-2"><RefreshCw className="w-5 h-5"/> Importer les données</button>
+                                    </div>
+                                  ) : (
+                                    <form onSubmit={handlePublishContent} className="space-y-6 animate-in slide-up">
+                                      <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                                         <button type="button" onClick={() => contentImageInputRef.current?.click()} className="px-5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold flex gap-2 shadow-sm hover:bg-slate-50 transition-colors"><ImagePlus className="w-5 h-5"/> Ajouter Schéma</button>
+                                         <input type="file" ref={contentImageInputRef} onChange={handleContentImageUpload} accept="image/*" className="hidden" />
+                                         {editorForm.imageUrl && <div className="text-emerald-600 dark:text-emerald-400 text-sm font-bold flex items-center gap-2"><CheckCircle2 className="w-5 h-5"/> Image jointe</div>}
+                                      </div>
+                                      {newSectionType === 'text' && <textarea required={!editorForm.imageUrl} value={editorForm.text} onChange={e=>setEditorForm({...editorForm, text: e.target.value})} placeholder="Tapez le cours ici..." className="w-full h-80 p-6 rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[var(--theme-primary)] transition-colors resize-none" />}
+                                      {newSectionType === 'flashcard' && <div className="space-y-4"><textarea required value={editorForm.question} onChange={e=>setEditorForm({...editorForm, question: e.target.value})} placeholder="Question (Recto)" className="w-full h-32 p-6 rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[var(--theme-primary)] transition-colors resize-none"/><textarea required value={editorForm.answer} onChange={e=>setEditorForm({...editorForm, answer: e.target.value})} placeholder="Réponse détaillée (Verso)" className="w-full h-40 p-6 rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[var(--theme-primary)] transition-colors resize-none"/></div>}
+                                      {newSectionType === 'qcm' && <div className="space-y-4"><input required value={editorForm.question} onChange={e=>setEditorForm({...editorForm, question: e.target.value})} placeholder="Question du QCM" className="w-full p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[var(--theme-primary)] transition-colors"/><input required value={editorForm.options} onChange={e=>setEditorForm({...editorForm, options: e.target.value})} placeholder="Options (ex: Sang, Eau, Lymphe)" className="w-full p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[var(--theme-primary)] transition-colors"/><input type="number" min="0" required value={editorForm.correctOption} onChange={e=>setEditorForm({...editorForm, correctOption: e.target.value})} placeholder="Index de la bonne réponse (0 pour la 1ère option)" className="w-full p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-[var(--theme-primary)] transition-colors"/></div>}
+                                      <button type="submit" className="w-full py-5 text-white font-bold rounded-2xl shadow-lg active:scale-95 text-lg transition-transform" style={{backgroundColor: 'var(--theme-primary)'}}>Publier sur Baz Pinochio</button>
+                                    </form>
+                                  )}
+                                 </div>
+                              )}
+                           </div>
+                        )}
+
+                        {adminTab === 'structure' && isBoss && (
+                           <div className="fade-in space-y-10">
+                             <h2 className="text-2xl font-bold text-[var(--theme-primary)] dark:text-white">Architecture du Programme</h2>
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-700/50"><p className="text-sm font-bold text-slate-500 mb-3 flex gap-2 items-center"><CalendarPlus className="w-4 h-4"/> Nouvelle Année</p><div className="flex gap-2"><input value={newYearText} onChange={e=>setNewYearText(e.target.value)} placeholder="Ex: 4ème Année" className="flex-1 p-3 rounded-xl outline-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"/><button onClick={handleAddYear} className="bg-[var(--theme-primary)] text-white px-5 rounded-xl font-bold shadow-md">Ajouter</button></div></div>
+                                <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-700/50"><p className="text-sm font-bold text-slate-500 mb-3 flex gap-2 items-center"><FolderPlus className="w-4 h-4"/> Nouvelle Matière</p><div className="flex gap-2"><select value={newSubj.year} onChange={e=>setNewSubj({...newSubj, year:e.target.value})} className="w-1/3 p-3 rounded-xl outline-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"><option value="">Année</option>{structure.years.map(y=><option key={y} value={y}>{y}</option>)}</select><input value={newSubj.name} onChange={e=>setNewSubj({...newSubj, name:e.target.value})} placeholder="Matière" className="flex-1 p-3 rounded-xl outline-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700"/><button onClick={handleAddSubject} className="bg-[var(--theme-primary)] text-white px-5 rounded-xl font-bold shadow-md">Ajouter</button></div></div>
+                             </div>
+                             <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                                <h3 className="font-bold text-lg mb-6">Gérer & Supprimer</h3>
+                                <div className="space-y-6">
+                                {structure.years.map(y => (
+                                   <div key={y} className="pb-6 border-b border-slate-100 dark:border-slate-700 last:border-0"><div className="flex justify-between items-center bg-slate-50 dark:bg-slate-800 p-4 rounded-xl mb-4"><h4 className="font-black text-lg">{y}</h4><button onClick={()=>handleDeleteYear(y)} className="text-rose-500 hover:bg-rose-100 p-2 rounded-lg transition-colors"><Trash2 className="w-5 h-5"/></button></div><div className="pl-6 space-y-3">{(structure.subjects[y]||[]).map(s => (<div key={s} className="flex justify-between items-center"><span className="text-[var(--theme-primary)] font-bold">{s}</span><button onClick={()=>handleDeleteSubject(y,s)} className="text-rose-400 hover:bg-rose-50 p-1.5 rounded-md"><Trash2 className="w-4 h-4"/></button></div>))}</div></div>
+                                ))}
+                                </div>
+                             </div>
+                           </div>
+                        )}
+
+                        {adminTab === 'reports' && (
+                           <div className="fade-in">
+                             <h2 className="text-2xl font-bold mb-8 text-rose-500">Alertes en Attente</h2>
+                             <div className="space-y-4">
+                               {reports.filter(r=>r.status==='pending').map(r => (
+                                 <div key={r.id} className="p-6 bg-rose-50 dark:bg-rose-900/10 rounded-3xl border border-rose-100 dark:border-rose-900/30">
+                                    <p className="text-xs font-bold text-rose-400 uppercase tracking-widest mb-2">{r.course} <span className="text-slate-400 ml-2">Par {r.reporterName}</span></p>
+                                    <p className="text-lg font-medium text-rose-900 dark:text-rose-200 my-4 bg-white dark:bg-slate-900 p-4 rounded-xl">"{r.message}"</p>
+                                    <div className="flex gap-3"><button onClick={()=>updateDoc(doc(db,'artifacts',appId,'public','data','reports',r.id),{status:'resolved'})} className="px-6 py-2.5 bg-emerald-500 text-white font-bold rounded-xl shadow-md">Marquer Corrigé</button><button onClick={()=>deleteDoc(doc(db,'artifacts',appId,'public','data','reports',r.id))} className="px-6 py-2.5 bg-white dark:bg-slate-800 text-slate-500 border border-slate-200 font-bold rounded-xl shadow-sm">Ignorer</button></div>
+                                 </div>
+                               ))}
+                               {pendingReports === 0 && <div className="p-10 text-center text-slate-400"><CheckCircle2 className="w-16 h-16 mx-auto mb-4 text-emerald-500 opacity-50"/><p>Aucune erreur signalée. Le contenu est parfait !</p></div>}
+                             </div>
+                           </div>
+                        )}
+
+                        {adminTab === 'users' && isBoss && (
+                           <div className="fade-in">
+                             <h2 className="text-2xl font-bold mb-8 text-[var(--theme-primary)] dark:text-white">Annuaire des Membres</h2>
+                             <div className="overflow-x-auto bg-slate-50 dark:bg-slate-900/50 rounded-3xl p-4 border border-slate-100 dark:border-slate-700/50">
+                               <table className="w-full text-left">
+                                  <thead className="text-slate-400 text-xs uppercase tracking-widest border-b border-slate-200 dark:border-slate-700"><tr><th className="pb-4 pl-4">Utilisateur</th><th className="pb-4">Année</th><th className="pb-4">Rôle</th><th className="pb-4 text-right pr-4">Action</th></tr></thead>
+                                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    {activeUsers.map(u => (
+                                      <tr key={u.id} className="hover:bg-white dark:hover:bg-slate-800 transition-colors">
+                                        <td className="py-4 pl-4 font-bold text-sm">{u.name} <span className="block font-normal text-xs text-slate-400">{u.email}</span></td>
+                                        <td className="py-4 text-slate-500 text-sm">{u.studyYear}</td>
+                                        <td className="py-4">
+                                           {u.id !== dbUser.id ? (
+                                             <select value={u.role} onChange={e => updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', u.id), {role: e.target.value})} className="p-2 bg-slate-100 dark:bg-slate-700 rounded-lg text-xs font-bold outline-none cursor-pointer">
+                                               <option value="member">Étudiant</option><option value="editor">Éditeur</option><option value="co_owner">Co-Prop</option>
+                                             </select>
+                                           ) : <span className="text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-lg">Vous</span>}
+                                        </td>
+                                        <td className="py-4 text-right pr-4">
+                                           {u.id !== dbUser.id && (
+                                              <button onClick={()=>askConfirm(`Bannir définitivement ${u.name} ?`, ()=>handleBanUser(u.id, true))} className="p-2 text-rose-400 hover:bg-rose-50 rounded-lg transition-colors inline-block" title="Bannir"><UserX className="w-5 h-5"/></button>
+                                           )}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                               </table>
+                             </div>
+                           </div>
+                        )}
+
+                        {adminTab === 'banned' && isBoss && (
+                           <div className="fade-in">
+                             <h2 className="text-2xl font-bold mb-8 text-rose-600 flex items-center gap-2"><UserX className="w-6 h-6"/> Liste Noire (Bannis)</h2>
+                             {bannedUsers.length === 0 ? <p className="text-slate-400">Aucun utilisateur banni.</p> : (
+                                 <div className="space-y-3">
+                                    {bannedUsers.map(u => (
+                                       <div key={u.id} className="flex justify-between items-center bg-rose-50 dark:bg-rose-900/10 p-5 rounded-2xl border border-rose-100">
+                                           <div><p className="font-bold text-rose-900 dark:text-rose-200">{u.name}</p><p className="text-xs text-rose-500">{u.email}</p></div>
+                                           <button onClick={()=>handleBanUser(u.id, false)} className="px-4 py-2 bg-white dark:bg-slate-800 text-emerald-600 font-bold text-xs rounded-xl shadow-sm hover:bg-emerald-50 transition-colors">Réhabiliter</button>
+                                       </div>
+                                    ))}
+                                 </div>
+                             )}
+                           </div>
+                        )}
+
+                        {adminTab === 'notebooks' && isProprietaire && (
+                           <div className="fade-in">
+                              <h2 className="text-2xl font-bold mb-2 text-amber-600">Cahiers Privés</h2>
+                              <p className="text-slate-500 mb-8">Vision sur les notes secrètes des étudiants.</p>
+                              <div className="grid gap-6">
+                                  {allNotes.length === 0 ? <p className="text-slate-400">Aucune note existante.</p> : 
+                                    allNotes.map(userNotes => {
+                                        const coursesWithNotes = Object.keys(userNotes).filter(k => k !== 'userId' && k !== 'userName' && userNotes[k].trim() !== '');
+                                        if(coursesWithNotes.length === 0) return null;
+                                        return (
+                                          <div key={userNotes.userId} className="bg-amber-50/30 dark:bg-amber-900/10 p-8 rounded-[2rem] border border-amber-100 dark:border-amber-900/30">
+                                              <h3 className="font-black text-xl text-amber-900 dark:text-amber-500 mb-6">{userNotes.userName || 'Anonyme'}</h3>
+                                              <div className="space-y-6">
+                                                  {coursesWithNotes.map(crs => (
+                                                      <div key={crs}>
+                                                          <p className="text-[10px] font-bold uppercase text-amber-600 tracking-widest mb-2 px-4 py-1 bg-amber-100/50 inline-block rounded-full">{crs}</p>
+                                                          <p className="text-sm md:text-base text-slate-700 dark:text-slate-300 whitespace-pre-wrap bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-amber-50">{userNotes[crs]}</p>
+                                                      </div>
+                                                  ))}
+                                              </div>
+                                          </div>
+                                        );
+                                    })
+                                  }
+                              </div>
+                           </div>
+                        )}
+
+                    </div>
+                 </div>
+              )}
+
+            </div>
+          </div>
+        </main>
+
+        {!isFocusMode && (
+          <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-100 dark:border-slate-800 flex justify-around p-2 pb-safe z-30 shadow-[0_-10px_20px_rgba(0,0,0,0.05)]">
+             <button onClick={() => navigateToTab('home', 'years')} className={`flex flex-col items-center justify-center p-2 min-w-[64px] transition-colors ${currentTab === 'home' ? 'text-[var(--theme-primary)] scale-110' : 'text-slate-400'}`}><Home className="w-6 h-6 mb-1"/><span className="text-[9px] font-bold">Accueil</span></button>
+             <button onClick={() => navigateToTab('explore', navState === 'content' ? 'courses' : null)} className={`flex flex-col items-center justify-center p-2 min-w-[64px] transition-colors ${currentTab === 'explore' ? 'text-[var(--theme-primary)] scale-110' : 'text-slate-400'}`}><Book className="w-6 h-6 mb-1"/><span className="text-[9px] font-bold">Cours</span></button>
+             <button onClick={() => navigateToTab('community')} className={`flex flex-col items-center justify-center p-2 min-w-[64px] transition-colors ${currentTab === 'community' ? 'text-[var(--theme-primary)] scale-110' : 'text-slate-400'}`}><MessagesSquare className="w-6 h-6 mb-1"/><span className="text-[9px] font-bold">Forum</span></button>
+             <button onClick={() => navigateToTab('profile')} className={`flex flex-col items-center justify-center p-2 min-w-[64px] transition-colors ${currentTab === 'profile' ? 'text-[var(--theme-primary)] scale-110' : 'text-slate-400'}`}>
+                {dbUser?.avatarUrl ? <img src={dbUser.avatarUrl} className={`w-6 h-6 rounded-full object-cover mb-1 ${currentTab === 'profile' ? 'border-2 border-[var(--theme-primary)]' : ''}`}/> : <User className="w-6 h-6 mb-1"/>}
+                <span className="text-[9px] font-bold">Profil</span>
+             </button>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const root = createRoot(document.getElementById('root'));
+root.render(<App />);
+    </script>
+</body>
+</html>
+
+
+```
